@@ -14,8 +14,14 @@ async function main() {
     const chromiumResolvedUrl = import.meta.resolve("@sparticuz/chromium");
     // fileURLToPath handles file:///c:/... correctly on Windows
     const chromiumEntryPath = fileURLToPath(chromiumResolvedUrl);
-    // Entry point is at build/esm/index.js — go up 3 levels to package root
-    const chromiumDir = dirname(dirname(dirname(chromiumEntryPath)));
+    // Walk up from the entry point (build/index.js in v158+, build/esm/index.js
+    // in older versions) to the package root
+    let chromiumDir = dirname(chromiumEntryPath);
+    while (!existsSync(join(chromiumDir, "package.json"))) {
+      const parent = dirname(chromiumDir);
+      if (parent === chromiumDir) throw new Error("@sparticuz/chromium package root not found");
+      chromiumDir = parent;
+    }
     const binDir = join(chromiumDir, "bin");
 
     if (!existsSync(binDir)) {
